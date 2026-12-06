@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pink Pomodoro Timer</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #fff0f5 0%, #ffe4ee 50%, #ffd6e7 100%);
+      --card-bg: rgba(255, 255, 255, 0.9);
+      --card-border: rgba(255, 182, 206, 0.55);
+      --text-main: #4a2535;
+      --text-sub: #8f5c71;
+      --focus-primary: #ff5c93;
+      --focus-secondary: #ff85b3;
+      --focus-soft: #fff0f6;
+      --break-primary: #c77dff;
+      --break-secondary: #e0aaff;
+      --break-soft: #f8f0ff;
+      --shadow-soft: 0 14px 36px rgba(255, 92, 147, 0.14);
+      --radius-lg: 24px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px 16px 48px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 16px 24px;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff5c93, #ff9ebb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 6px 14px rgba(255, 92, 147, 0.3);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    #headerStopAlarmBtn {
+      display: none;
+      background: #ff3b7f;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      animation: pulseAlert 1.2s infinite;
+      box-shadow: 0 6px 16px rgba(255, 59, 127, 0.35);
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Timer Section */
+    .timer-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 20px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: #ffe9f1;
+      padding: 5px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-tab.active.focus {
+      background: var(--focus-primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(255, 92, 147, 0.3);
+    }
+
+    .mode-tab.active.break {
+      background: var(--break-primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(199, 125, 255, 0.3);
+    }
+
+    .ring-wrapper {
+      position: relative;
+      width: 270px;
+      height: 270px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-wrapper svg {
+      transform: rotate(-90deg);
+      width: 270px;
+      height: 270px;
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: #ffe3ed;
+      stroke-width: 14;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--focus-primary);
+      stroke-width: 14;
+      stroke-linecap: round;
+      stroke-dasharray: 754;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease;
+    }
+
+    body.break-mode .ring-progress {
+      stroke: var(--break-primary);
+    }
+
+    .timer-center {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .session-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--focus-soft);
+      color: var(--focus-primary);
+    }
+
+    body.break-mode .session-label {
+      background: var(--break-soft);
+      color: var(--break-primary);
+    }
+
+    .time-display {
+      font-size: 3.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .time-display.long {
+      font-size: 2.55rem;
+    }
+
+    .cycle-status {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--focus-primary), var(--focus-secondary));
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(255, 92, 147, 0.3);
+    }
+
+    body.break-mode .btn-primary {
+      background: linear-gradient(135deg, var(--break-primary), var(--break-secondary));
+      box-shadow: 0 8px 18px rgba(199, 125, 255, 0.3);
+    }
+
+    .btn-secondary {
+      background: #ffeaf2;
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: #ffd9e8;
+    }
+
+    /* Settings Column */
+    .settings-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .setting-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .setting-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .setting-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .number-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff5f8;
+      border: 1px solid #ffc2d6;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
+    .number-input-wrap input {
+      width: 58px;
+      border: none;
+      background: transparent;
+      text-align: right;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #ffd6e5;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--focus-primary);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(255, 92, 147, 0.4);
+    }
+
+    .break-slider::-webkit-slider-thumb {
+      background: var(--break-primary) !important;
+      box-shadow: 0 2px 8px rgba(199, 125, 255, 0.4) !important;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid #ffc7da;
+      background: #fff8fb;
+      color: var(--text-sub);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover, .chip.active {
+      background: var(--focus-primary);
+      border-color: var(--focus-primary);
+      color: #fff;
+    }
+
+    /* Repeat Mode */
+    .repeat-modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .repeat-btn {
+      border: 1px solid #ffc7da;
+      background: #fff7fa;
+      color: var(--text-sub);
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .repeat-btn.active {
+      background: var(--focus-primary);
+      color: #fff;
+      border-color: var(--focus-primary);
+      box-shadow: 0 4px 10px rgba(255, 92, 147, 0.25);
+    }
+
+    #repeatCountBox {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 12px;
+      background: #fff5f9;
+      border-radius: 12px;
+      border: 1px dashed #ffb3ce;
+    }
+
+    /* Alarm Section */
+    .alarm-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .alarm-tab {
+      border: 1px solid #ffc7da;
+      background: #fff7fa;
+      color: var(--text-sub);
+      padding: 9px 4px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .alarm-tab.active {
+      background: var(--focus-primary);
+      color: #fff;
+      border-color: var(--focus-primary);
+    }
+
+    .alarm-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .alarm-panel.active {
+      display: flex;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #ffc2d6;
+      background: #fff9fb;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--focus-primary);
+    }
+
+    .file-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      border: 1.5px dashed #ff94b8;
+      border-radius: 12px;
+      background: #fff5f9;
+      color: var(--focus-primary);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .alarm-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-small {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #ffe6f0;
+      color: var(--text-main);
+    }
+
+    .btn-small.stop {
+      background: #ff3b7f;
+      color: #fff;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .embed-box {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffeef4;
+      display: none;
+    }
+
+    .hint-text {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">🌸</div>
+        <div>
+          <h1>Pink Pomodoro</h1>
+          <p>최대 360분 집중 · 120분 휴식 · 커스텀 반복 & 미디어 알람</p>
+        </div>
+      </div>
+      <button id="headerStopAlarmBtn" onclick="stopAllAlarms()">🔇 알람 정지 (Esc)</button>
+    </header>
+
+    <div class="main-grid">
+      <!-- Left: Timer -->
+      <div class="card timer-card">
+        <div class="mode-tabs">
+          <button class="mode-tab active focus" id="tabFocus" onclick="switchMode('focus')">집중 시간</button>
+          <button class="mode-tab break" id="tabBreak" onclick="switchMode('break')">쉬는 시간</button>
+        </div>
+
+        <div class="ring-wrapper">
+          <svg viewBox="0 0 270 270">
+            <circle class="ring-bg" cx="135" cy="135" r="120"></circle>
+            <circle class="ring-progress" id="ringProgress" cx="135" cy="135" r="120"></circle>
+          </svg>
+          <div class="timer-center">
+            <span class="session-label" id="sessionLabel">FOCUS TIME</span>
+            <div class="time-display" id="timeDisplay">25:00</div>
+            <span class="cycle-status" id="cycleStatus">1회차 · 1회 실행 모드</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-primary" id="startPauseBtn" onclick="toggleTimer()">시작</button>
+          <button class="btn btn-secondary" onclick="resetTimer()">초기화</button>
+        </div>
+      </div>
+
+      <!-- Right: Settings -->
+      <div class="settings-col">
+        <!-- Time & Repeat Settings -->
+        <div class="card">
+          <div class="section-title">⏱️ 시간 및 반복 설정</div>
+
+          <div class="setting-block">
+            <div class="setting-header">
+              <span>집중 시간 (1 ~ 360분)</span>
+              <div class="number-input-wrap">
+                <input type="number" id="focusInput" min="1" max="360" value="25" />
+                <span>분</span>
+              </div>
+            </div>
+            <input type="range" id="focusSlider" min="1" max="360" value="25" />
+            <div class="preset-row">
+              <button class="chip" onclick="setFocusMinutes(25)">25분</button>
+              <button class="chip" onclick="setFocusMinutes(50)">50분</button>
+              <button class="chip" onclick="setFocusMinutes(90)">90분</button>
+              <button class="chip" onclick="setFocusMinutes(180)">3시간</button>
+              <button class="chip" onclick="setFocusMinutes(360)">6시간</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-header">
+              <span>쉬는 시간 (1 ~ 120분)</span>
+              <div class="number-input-wrap">
+                <input type="number" id="breakInput" min="1" max="120" value="5" />
+                <span>분</span>
+              </div>
+            </div>
+            <input type="range" class="break-slider" id="breakSlider" min="1" max="120" value="5" />
+            <div class="preset-row">
+              <button class="chip" onclick="setBreakMinutes(5)">5분</button>
+              <button class="chip" onclick="setBreakMinutes(15)">15분</button>
+              <button class="chip" onclick="setBreakMinutes(30)">30분</button>
+              <button class="chip" onclick="setBreakMinutes(60)">1시간</button>
+              <button class="chip" onclick="setBreakMinutes(120)">2시간</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-header">
+              <span>반복 모드</span>
+            </div>
+            <div class="repeat-modes">
+              <button class="repeat-btn active" id="repOnce" onclick="setRepeatMode('once')">1회</button>
+              <button class="repeat-btn" id="repCount" onclick="setRepeatMode('count')">횟수 지정</button>
+              <button class="repeat-btn" id="repInfinite" onclick="setRepeatMode('infinite')">∞ 무한 반복</button>
+            </div>
+
+            <div id="repeatCountBox">
+              <div class="setting-header">
+                <span>목표 반복 횟수 (1 ~ 99회)</span>
+                <div class="number-input-wrap">
+                  <input type="number" id="repeatCountInput" min="1" max="99" value="4" />
+                  <span>회</span>
+                </div>
+              </div>
+              <input type="range" id="repeatCountSlider" min="1" max="99" value="4" />
+              <div class="preset-row">
+                <button class="chip" onclick="setRepeatTarget(2)">2회</button>
+                <button class="chip" onclick="setRepeatTarget(3)">3회</button>
+                <button class="chip" onclick="setRepeatTarget(4)">4회</button>
+                <button class="chip" onclick="setRepeatTarget(6)">6회</button>
+                <button class="chip" onclick="setRepeatTarget(8)">8회</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alarm Settings -->
+        <div class="card">
+          <div class="section-title">🔔 알람음 & 미디어 연동</div>
+
+          <div class="alarm-tabs">
+            <button class="alarm-tab active" onclick="selectAlarmType('default', this)">기본음</button>
+            <button class="alarm-tab" onclick="selectAlarmType('file', this)">음원파일</button>
+            <button class="alarm-tab" onclick="selectAlarmType('youtube', this)">유튜브</button>
+            <button class="alarm-tab" onclick="selectAlarmType('spotify', this)">스포티파이</button>
+          </div>
+
+          <!-- Default Chime -->
+          <div class="alarm-panel active" id="panel-default">
+            <p class="hint-text">부드러운 핑크 차임벨 멜로디가 세션 종료 시 울립니다.</p>
+          </div>
+
+          <!-- Local Audio File -->
+          <div class="alarm-panel" id="panel-file">
+            <label class="file-label" for="audioFileInput">
+              📁 MP3 / WAV / OGG / M4A 음원 선택
+            </label>
+            <input type="file" id="audioFileInput" accept="audio/*" style="display:none" />
+            <div class="hint-text" id="selectedFileName">선택된 파일 없음</div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="loopAudioCheck" checked />
+              알람 정지 버튼을 누를 때까지 반복 재생
+            </label>
+            <div class="setting-header">
+              <span>볼륨</span>
+              <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.8" style="width: 160px;" />
+            </div>
+            <audio id="customAudioPlayer"></audio>
+          </div>
+
+          <!-- YouTube -->
+          <div class="alarm-panel" id="panel-youtube">
+            <input type="text" class="text-input" id="youtubeUrlInput" placeholder="유튜브 링크 붙여넣기 (예: https://youtu.be/...)" />
+            <div class="embed-box" id="youtubeEmbedBox"></div>
+            <p class="hint-text">※ 브라우저 자동재생 정책상 최초 1회 [테스트 재생]을 눌러두면 종료 시 자동 재생이 안정적으로 작동합니다.</p>
+          </div>
+
+          <!-- Spotify -->
+          <div class="alarm-panel" id="panel-spotify">
+            <input type="text" class="text-input" id="spotifyUrlInput" placeholder="스포티파이 트랙/플레이리스트 링크 붙여넣기" />
+            <div class="embed-box" id="spotifyEmbedBox"></div>
+            <p class="hint-text">※ 스포티파이 정책상 종료 시 보조 차임벨이 함께 울리며, 아래 플레이어에서 바로 재생할 수 있습니다.</p>
+          </div>
+
+          <div class="alarm-actions">
+            <button class="btn-small" onclick="triggerAlarm(true)">▶ 테스트 재생</button>
+            <button class="btn-small stop" onclick="stopAllAlarms()">🔇 알람 정지</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let focusMinutes = 25;
+    let breakMinutes = 5;
+    let currentMode = 'focus'; // 'focus' | 'break'
+    let remainingSeconds = focusMinutes * 60;
+    let totalSeconds = focusMinutes * 60;
+    let timerInterval = null;
+    let isRunning = false;
+
+    // Repeat State
+    let repeatMode = 'once'; // 'once' | 'count' | 'infinite'
+    let targetRepeats = 4;
+    let currentCycle = 1;
+
+    // Alarm State
+    let alarmType = 'default';
+    let chimeInterval = null;
+    let audioCtx = null;
+
+    // Elements
+    const timeDisplay = document.getElementById('timeDisplay');
+    const ringProgress = document.getElementById('ringProgress');
+    const startPauseBtn = document.getElementById('startPauseBtn');
+    const sessionLabel = document.getElementById('sessionLabel');
+    const cycleStatus = document.getElementById('cycleStatus');
+    const headerStopAlarmBtn = document.getElementById('headerStopAlarmBtn');
+
+    const focusInput = document.getElementById('focusInput');
+    const focusSlider = document.getElementById('focusSlider');
+    const breakInput = document.getElementById('breakInput');
+    const breakSlider = document.getElementById('breakSlider');
+    const repeatCountInput = document.getElementById('repeatCountInput');
+    const repeatCountSlider = document.getElementById('repeatCountSlider');
+    const repeatCountBox = document.getElementById('repeatCountBox');
+
+    const customAudioPlayer = document.getElementById('customAudioPlayer');
+    const audioFileInput = document.getElementById('audioFileInput');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const loopAudioCheck = document.getElementById('loopAudioCheck');
+
+    const CIRCUMFERENCE = 2 * Math.PI * 120; // ~753.98
+    ringProgress.style.strokeDasharray = CIRCUMFERENCE;
+
+    function formatTime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        timeDisplay.classList.add('long');
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      } else {
+        timeDisplay.classList.remove('long');
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+    }
+
+    function updateDisplay() {
+      timeDisplay.textContent = formatTime(remainingSeconds);
+      const ratio = totalSeconds > 0 ? remainingSeconds / totalSeconds : 0;
+      const offset = CIRCUMFERENCE * (1 - ratio);
+      ringProgress.style.strokeDashoffset = offset;
+      document.title = `${formatTime(remainingSeconds)} - Pink Pomodoro`;
+      updateCycleText();
+    }
+
+    function updateCycleText() {
+      if (repeatMode === 'once') {
+        cycleStatus.textContent = `1회차 · 1세트 실행 모드`;
+      } else if (repeatMode === 'count') {
+        cycleStatus.textContent = `${currentCycle} / ${targetRepeats} 회차 진행 중`;
+      } else {
+        cycleStatus.textContent = `${currentCycle}회차 · ∞ 무한 반복 중`;
+      }
+    }
+
+    function setFocusMinutes(val) {
+      val = Math.max(1, Math.min(360, parseInt(val, 10) || 1));
+      focusMinutes = val;
+      focusInput.value = val;
+      focusSlider.value = val;
+      if (currentMode === 'focus' && !isRunning) {
+        totalSeconds = focusMinutes * 60;
+        remainingSeconds = totalSeconds;
+        updateDisplay();
+      }
+    }
+
+    function setBreakMinutes(val) {
+      val = Math.max(1, Math.min(120, parseInt(val, 10) || 1));
+      breakMinutes = val;
+      breakInput.value = val;
+      breakSlider.value = val;
+      if (currentMode === 'break' && !isRunning) {
+        totalSeconds = breakMinutes * 60;
+        remainingSeconds = totalSeconds;
+        updateDisplay();
+      }
+    }
+
+    focusInput.addEventListener('input', (e) => setFocusMinutes(e.target.value));
+    focusSlider.addEventListener('input', (e) => setFocusMinutes(e.target.value));
+    breakInput.addEventListener('input', (e) => setBreakMinutes(e.target.value));
+    breakSlider.addEventListener('input', (e) => setBreakMinutes(e.target.value));
+
+    function setRepeatMode(mode) {
+      repeatMode = mode;
+      document.getElementById('repOnce').classList.toggle('active', mode === 'once');
+      document.getElementById('repCount').classList.toggle('active', mode === 'count');
+      document.getElementById('repInfinite').classList.toggle('active', mode === 'infinite');
+      repeatCountBox.style.display = mode === 'count' ? 'flex' : 'none';
+      updateCycleText();
+    }
+
+    function setRepeatTarget(val) {
+      val = Math.max(1, Math.min(99, parseInt(val, 10) || 1));
+      targetRepeats = val;
+      repeatCountInput.value = val;
+      repeatCountSlider.value = val;
+      updateCycleText();
+    }
+
+    repeatCountInput.addEventListener('input', (e) => setRepeatTarget(e.target.value));
+    repeatCountSlider.addEventListener('input', (e) => setRepeatTarget(e.target.value));
+
+    function switchMode(mode, autoStart = false) {
+      currentMode = mode;
+      document.body.classList.toggle('break-mode', mode === 'break');
+      document.getElementById('tabFocus').classList.toggle('active', mode === 'focus');
+      document.getElementById('tabBreak').classList.toggle('active', mode === 'break');
+      sessionLabel.textContent = mode === 'focus' ? 'FOCUS TIME' : 'BREAK TIME';
+
+      totalSeconds = (mode === 'focus' ? focusMinutes : breakMinutes) * 60;
+      remainingSeconds = totalSeconds;
+      updateDisplay();
+
+      if (autoStart) {
+        startTimer();
+      } else {
+        pauseTimer();
+      }
+    }
+
+    function toggleTimer() {
+      if (isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      startPauseBtn.textContent = '일시정지';
+      timerInterval = setInterval(() => {
+        if (remainingSeconds > 0) {
+          remainingSeconds--;
+          updateDisplay();
+        } else {
+          handleSessionComplete();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      startPauseBtn.textContent = '시작';
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      stopAllAlarms();
+      currentCycle = 1;
+      currentMode = 'focus';
+      document.body.classList.remove('break-mode');
+      document.getElementById('tabFocus').classList.add('active');
+      document.getElementById('tabBreak').classList.remove('active');
+      sessionLabel.textContent = 'FOCUS TIME';
+      totalSeconds = focusMinutes * 60;
+      remainingSeconds = totalSeconds;
+      updateDisplay();
+    }
+
+    function handleSessionComplete() {
+      pauseTimer();
+      triggerAlarm(false);
+
+      if (currentMode === 'focus') {
+        // Focus finished -> Move to Break automatically
+        switchMode('break', true);
+      } else {
+        // Break finished -> Check repeat rule
+        if (repeatMode === 'once') {
+          switchMode('focus', false);
+        } else if (repeatMode === 'count') {
+          if (currentCycle < targetRepeats) {
+            currentCycle++;
+            switchMode('focus', true);
+          } else {
+            currentCycle = 1;
+            switchMode('focus', false);
+            cycleStatus.textContent = `🎉 목표 ${targetRepeats}회차 완료!`;
+          }
+        } else if (repeatMode === 'infinite') {
+          currentCycle++;
+          switchMode('focus', true);
+        }
+      }
+    }
+
+    // Alarm Logic
+    function selectAlarmType(type, btn) {
+      alarmType = type;
+      document.querySelectorAll('.alarm-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.alarm-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`panel-${type}`).classList.add('active');
+    }
+
+    audioFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      customAudioPlayer.src = url;
+      document.getElementById('selectedFileName').textContent = `선택됨: ${file.name}`;
+    });
+
+    volumeSlider.addEventListener('input', (e) => {
+      customAudioPlayer.volume = parseFloat(e.target.value);
+    });
+
+    function playChimeOnce() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.16);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.22, audioCtx.currentTime + idx * 0.16 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + idx * 0.16 + 0.55);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.16);
+        osc.stop(audioCtx.currentTime + idx * 0.16 + 0.6);
+      });
+    }
+
+    function extractYouTubeId(url) {
+      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = url.match(regExp);
+      return match ? match[1] : null;
+    }
+
+    function parseSpotifyEmbed(url) {
+      const match = url.match(/open\.spotify\.com\/(track|playlist|album|episode)\/([a-zA-Z0-9]+)/);
+      return match ? `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator` : null;
+    }
+
+    function triggerAlarm(isTest) {
+      stopAllAlarms();
+      headerStopAlarmBtn.style.display = 'inline-block';
+
+      if (alarmType === 'default') {
+        playChimeOnce();
+        if (!isTest) {
+          chimeInterval = setInterval(playChimeOnce, 2200);
+        }
+      } else if (alarmType === 'file') {
+        if (customAudioPlayer.src) {
+          customAudioPlayer.loop = isTest ? false : loopAudioCheck.checked;
+          customAudioPlayer.volume = parseFloat(volumeSlider.value);
+          customAudioPlayer.currentTime = 0;
+          customAudioPlayer.play().catch(() => playChimeOnce());
+        } else {
+          playChimeOnce();
+        }
+      } else if (alarmType === 'youtube') {
+        const url = document.getElementById('youtubeUrlInput').value.trim();
+        const videoId = extractYouTubeId(url);
+        const box = document.getElementById('youtubeEmbedBox');
+        if (videoId) {
+          box.style.display = 'block';
+          box.innerHTML = `<iframe width="100%" height="180" src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+        } else {
+          playChimeOnce();
+        }
+      } else if (alarmType === 'spotify') {
+        const url = document.getElementById('spotifyUrlInput').value.trim();
+        const embedUrl = parseSpotifyEmbed(url);
+        const box = document.getElementById('spotifyEmbedBox');
+        playChimeOnce();
+        if (embedUrl) {
+          box.style.display = 'block';
+          box.innerHTML = `<iframe style="border-radius:12px" src="${embedUrl}" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+        }
+      }
+    }
+
+    function stopAllAlarms() {
+      headerStopAlarmBtn.style.display = 'none';
+      if (chimeInterval) {
+        clearInterval(chimeInterval);
+        chimeInterval = null;
+      }
+      customAudioPlayer.pause();
+      customAudioPlayer.currentTime = 0;
+
+      const ytBox = document.getElementById('youtubeEmbedBox');
+      if (ytBox.innerHTML !== '') {
+        ytBox.innerHTML = '';
+        ytBox.style.display = 'none';
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') stopAllAlarms();
+    });
+
+    // Init
+    updateDisplay();
+  </script>
+</body>
+</html>
